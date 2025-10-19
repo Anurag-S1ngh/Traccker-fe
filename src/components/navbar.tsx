@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { LogoIcon } from "@/assets/logo";
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -18,7 +19,6 @@ export function Navbar() {
   ];
 
   const isActive = (path: string) => {
-    console.log(location.pathname.split("/")[1]);
     return location.pathname === path;
   };
 
@@ -32,10 +32,8 @@ export function Navbar() {
               onClick={() => navigate("/")}
               className="flex items-center space-x-2 cursor-pointer"
             >
-              <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">
-                  t
-                </span>
+              <div className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-md">
+                <LogoIcon />
               </div>
               <span className="font-semibold text-lg text-foreground">
                 Traccker

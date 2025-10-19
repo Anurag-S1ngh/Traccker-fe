@@ -1,5 +1,4 @@
-import { GalleryVerticalEnd } from "lucide-react";
-
+import { LogoIcon } from "@/assets/logo";
 import { LoginForm } from "@/components/login-form";
 import { useNavigate } from "react-router-dom";
 
@@ -16,9 +15,9 @@ export default function LoginPage() {
             className="flex items-center gap-2 font-medium"
           >
             <div className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
-              <GalleryVerticalEnd className="size-4" />
+              <LogoIcon />
             </div>
-            Acme Inc.
+            Traccker
           </div>
         </div>
         <div className="flex flex-1 items-center justify-center">
@@ -29,7 +28,7 @@ export default function LoginPage() {
       </div>
       <div className="bg-muted relative hidden lg:block">
         <img
-          src="../../public/lavendar.webp"
+          src="./lavendar.webp"
           alt="Image"
           className="absolute inset-0 h-full w-full object-cover dark:grayscale"
         />

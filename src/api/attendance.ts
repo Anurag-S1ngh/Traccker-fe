@@ -13,9 +13,7 @@ export const markAttendance = async (
       `${import.meta.env.VITE_HTTP_URL}/attendance/${eventID}`,
       { date: dateIST, attended: status },
       {
-        headers: {
-          Authorization: localStorage.getItem("Authorization"),
-        },
+        withCredentials: true,
       },
     );
     if (response.data.attendance) {
@@ -33,9 +31,7 @@ export const removeAttendance = async (attendanceID: string) => {
     const response = await axios.delete(
       `${import.meta.env.VITE_HTTP_URL}/attendance/${attendanceID}`,
       {
-        headers: {
-          Authorization: localStorage.getItem("Authorization"),
-        },
+        withCredentials: true,
       },
     );
     if (response.data.status) {

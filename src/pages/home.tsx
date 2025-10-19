@@ -31,7 +31,7 @@ export const HomePage = () => {
               </p>
             </div>
             <div className="flex flex-col lg:justify-end lg:items-end justify-center items-center gap-3 lg:mt-0 mt-4">
-              <Button onClick={() => navigate("/signup")} className="">
+              <Button onClick={() => navigate("/login")} className="">
                 Get Started
               </Button>
               <p className="text-xs text-neutral-400 lg:text-right text-center">

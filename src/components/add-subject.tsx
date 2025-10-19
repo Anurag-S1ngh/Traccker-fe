@@ -61,7 +61,7 @@ export const AddSubject = () => {
         <DialogHeader>
           <DialogTitle>Add a new Subject</DialogTitle>
           <DialogDescription>
-            Make changes to your profile here. Click save when you&apos;re done.
+            Add a new subject by entering the subject name.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
@@ -74,7 +74,7 @@ export const AddSubject = () => {
           <DialogClose asChild>
             <Button variant="outline">Cancel</Button>
           </DialogClose>
-          <Button onClick={handleSubmit}>Save changes</Button>
+          <Button onClick={handleSubmit}>Submit</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

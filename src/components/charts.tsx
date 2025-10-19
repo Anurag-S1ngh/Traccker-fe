@@ -1,44 +1,55 @@
-type CircularProgressProps = {
+import { useEffect, useState } from "react";
+
+interface CircularProgressProps {
   percentage: number;
-  size?: number;
   color: string;
-  strokeWidth?: number;
-};
+  strokeWidth: number;
+}
 
 export const CircularProgress = ({
   percentage,
-  size = 100,
-  strokeWidth = 10,
   color,
+  strokeWidth,
 }: CircularProgressProps) => {
-  const radius = (size - strokeWidth) / 2;
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    setProgress(percentage);
+  }, [percentage]);
+
+  const radius = 50 - strokeWidth / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percentage / 100) * circumference;
+  const offset = circumference - (progress / 100) * circumference;
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      <svg width={size} height={size}>
+    <div className="relative w-24 h-24">
+      <svg className="w-full h-full" viewBox="0 0 100 100">
         <circle
-          stroke="transparent"
-          fill="transparent"
+          className="dark:stroke-neutral-800"
           strokeWidth={strokeWidth}
+          stroke="currentColor"
+          fill="transparent"
           r={radius}
-          cx={size / 2}
-          cy={size / 2}
+          cx="50"
+          cy="50"
         />
         <circle
-          stroke={color}
-          fill="transparent"
+          className="transition-colors duration-500 ease-in-out"
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={offset}
+          strokeLinecap="round"
+          stroke={color}
+          fill="transparent"
           r={radius}
-          cx={size / 2}
-          cy={size / 2}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          cx="50"
+          cy="50"
+          style={{ transform: "rotate(-90deg)", transformOrigin: "50% 50%" }}
         />
       </svg>
-      <div className="absolute text-lg font-semibold">{percentage}%</div>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-xl font-bold">{`${Math.round(progress)}%`}</span>
+      </div>
     </div>
   );
 };

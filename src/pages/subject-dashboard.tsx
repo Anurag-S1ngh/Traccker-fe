@@ -1,11 +1,11 @@
 import { markAttendance, removeAttendance } from "@/api/attendance";
+import { getSubject } from "@/api/event";
 import { CircularProgress } from "@/components/charts";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { subjectsAtom } from "@/modal/atom";
 import type { Attendance, AttendanceStatus, Subject } from "@/types/types";
 import { convertToIST } from "@/util/util";
-import { useAtomValue, useSetAtom } from "jotai";
+
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,9 +16,9 @@ export const SubjectDashboard = () => {
   const [canceledPerct, setCanceledPerct] = useState(0);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const { subjectId } = useParams();
-  const subjects = useAtomValue(subjectsAtom);
-  const setSubjects = useSetAtom(subjectsAtom);
-  const subject = subjects.find((e) => e.event_id === subjectId);
+  const [subject, setSubject] = useState<Subject | null>(null);
+  const [loading, setLoading] = useState(true);
+
   const graph = [
     {
       titile: "Present",
@@ -37,41 +37,61 @@ export const SubjectDashboard = () => {
     },
   ];
 
-  function calculateAbsentPercentage(s: Subject) {
+  const calculateAbsentPercentage = (s: Subject) => {
     const total = s.present_count + s.absent_count + s.canceled_count;
     setAbsentPerct(
       total === 0 ? 0 : Math.floor((s.absent_count * 100) / total),
     );
-  }
+  };
 
-  function calculateCanceledPercentage(s: Subject) {
+  const calculateCanceledPercentage = (s: Subject) => {
     const total = s.present_count + s.absent_count + s.canceled_count;
     setCanceledPerct(
       total === 0 ? 0 : Math.floor((s.canceled_count * 100) / total),
     );
-  }
+  };
 
-  function calculatePresentPercentage(s: Subject) {
+  const calculatePresentPercentage = (s: Subject) => {
     const total = s.present_count + s.absent_count + s.canceled_count;
     setPresentPerct(
       total === 0 ? 0 : Math.floor((s.present_count * 100) / total),
     );
-  }
+  };
 
-  function calculatePercentage(s: Subject) {
+  const calculatePercentage = (s: Subject) => {
     calculatePresentPercentage(s);
     calculateAbsentPercentage(s);
     calculateCanceledPercentage(s);
+  };
+
+  useEffect(() => {
+    const fetchSubjectData = async () => {
+      if (!subjectId) return;
+      setLoading(true);
+      try {
+        const response = await getSubject(subjectId);
+        if (response.event) {
+          setSubject(response.event);
+          calculatePercentage(response.event);
+        } else if (response.error) {
+          toast.error(response.error);
+        }
+      } catch (error) {
+        toast.error("Failed to fetch subject data.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchSubjectData();
+  }, []);
+
+  if (loading) {
+    return <div>Loading...</div>;
   }
 
   if (!subject) {
-    return null;
+    return <div>Subject not found.</div>;
   }
-
-  useEffect(() => {
-    if (!subject) return;
-    calculatePercentage(subject);
-  }, [subject]);
 
   const absentDates: Date[] = subject.attendance
     .map((e) => {
@@ -117,40 +137,57 @@ export const SubjectDashboard = () => {
       return;
     }
     if (response.attendance) {
-      calculatePercentage(subject);
-      setSubjects((prev: Subject[]) => {
-        const arr: Subject[] = prev
-          .map((e) => {
-            if (e.event_id === subjectId) {
-              const newAttendance: Attendance[] = [
-                ...e.attendance,
-                {
-                  attendance_date: new Date(
-                    response.attendance.date,
-                  ).toISOString(),
-                  attendance_status: response.attendance.attended,
-                  attendance_id: response.attendance.attendance_id,
-                  attendee_id: response.attendance.attendee_id,
-                },
-              ];
-              e.attendance = newAttendance;
-              switch (response.attendance.attended) {
-                case "present":
-                  e.present_count = e.present_count + 1;
-                  break;
-                case "absent":
-                  e.absent_count = e.absent_count + 1;
-                  break;
-                case "canceled":
-                  e.canceled_count = e.canceled_count + 1;
-                  break;
-              }
-              calculatePercentage(e);
-            }
-            return e;
-          })
-          .filter((e) => e !== undefined);
-        return arr;
+      setSubject((prevSubject) => {
+        if (!prevSubject) return null;
+
+        const newAttendanceEntry: Attendance = {
+          attendance_date: new Date(response.attendance.date).toISOString(),
+          attendance_status: response.attendance.attended,
+          attendance_id: response.attendance.attendance_id,
+          attendee_id: response.attendance.attendee_id,
+        };
+
+        const existingAttendanceIndex = prevSubject.attendance.findIndex(
+          (a) => a.attendance_date === newAttendanceEntry.attendance_date,
+        );
+
+        let updatedAttendance: Attendance[];
+        const oldStatus =
+          existingAttendanceIndex > -1
+            ? prevSubject.attendance[existingAttendanceIndex].attendance_status
+            : undefined;
+
+        if (existingAttendanceIndex > -1) {
+          updatedAttendance = [...prevSubject.attendance];
+          updatedAttendance[existingAttendanceIndex] = newAttendanceEntry;
+        } else {
+          updatedAttendance = [...prevSubject.attendance, newAttendanceEntry];
+        }
+
+        const updatedSubject: Subject = {
+          ...prevSubject,
+          attendance: updatedAttendance,
+          present_count:
+            newAttendanceEntry.attendance_status === "present"
+              ? prevSubject.present_count + 1
+              : oldStatus === "present"
+                ? prevSubject.present_count - 1
+                : prevSubject.present_count,
+          absent_count:
+            newAttendanceEntry.attendance_status === "absent"
+              ? prevSubject.absent_count + 1
+              : oldStatus === "absent"
+                ? prevSubject.absent_count - 1
+                : prevSubject.absent_count,
+          canceled_count:
+            newAttendanceEntry.attendance_status === "canceled"
+              ? prevSubject.canceled_count + 1
+              : oldStatus === "canceled"
+                ? prevSubject.canceled_count - 1
+                : prevSubject.canceled_count,
+        };
+        calculatePercentage(updatedSubject);
+        return updatedSubject;
       });
     } else if (response.error) {
       toast.error(response.error);
@@ -162,30 +199,35 @@ export const SubjectDashboard = () => {
     if (!subject) return;
 
     if (response.status) {
-      setSubjects((prev: Subject[]) => {
-        return prev.map((e) => {
-          if (e.event_id === subjectId) {
-            const newAttendance = e.attendance.filter(
-              (a) => a.attendance_id !== attendanceID,
-            );
-            const updatedSubject = {
-              ...e,
-              attendance: newAttendance,
-              present_count: newAttendance.filter(
-                (a) => a.attendance_status === "present",
-              ).length,
-              absent_count: newAttendance.filter(
-                (a) => a.attendance_status === "absent",
-              ).length,
-              canceled_count: newAttendance.filter(
-                (a) => a.attendance_status === "canceled",
-              ).length,
-            };
-            calculatePercentage(updatedSubject);
-            return updatedSubject;
-          }
-          return e;
-        });
+      setSubject((prevSubject) => {
+        if (!prevSubject) return null;
+
+        const newAttendance = prevSubject.attendance.filter(
+          (a) => a.attendance_id !== attendanceID,
+        );
+
+        const removedAttendance = prevSubject.attendance.find(
+          (a) => a.attendance_id === attendanceID,
+        );
+
+        const updatedSubject: Subject = {
+          ...prevSubject,
+          attendance: newAttendance,
+          present_count:
+            removedAttendance?.attendance_status === "present"
+              ? prevSubject.present_count - 1
+              : prevSubject.present_count,
+          absent_count:
+            removedAttendance?.attendance_status === "absent"
+              ? prevSubject.absent_count - 1
+              : prevSubject.absent_count,
+          canceled_count:
+            removedAttendance?.attendance_status === "canceled"
+              ? prevSubject.canceled_count - 1
+              : prevSubject.canceled_count,
+        };
+        calculatePercentage(updatedSubject);
+        return updatedSubject;
       });
     } else if (response.error) {
       toast.error(response.error);
@@ -231,7 +273,7 @@ export const SubjectDashboard = () => {
                       <div className="flex items-center justify-center">
                         <CircularProgress
                           color={e.color}
-                          strokeWidth={12}
+                          strokeWidth={10}
                           percentage={e.percentage}
                         />
                       </div>

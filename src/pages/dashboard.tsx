@@ -1,13 +1,40 @@
+import { getEvents } from "@/api/event";
 import { AddSubject } from "@/components/add-subject";
 import { SubjectCard } from "@/components/subject-card";
 import { subjectsAtom } from "@/modal/atom";
 import type { Subject } from "@/types/types";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 export default function Dashboard() {
   const subjects = useAtomValue(subjectsAtom);
   const navigate = useNavigate();
+  const setSubjects = useSetAtom(subjectsAtom);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchSubjects() {
+      setLoading(true);
+      const response = await getEvents();
+      setLoading(false);
+      if (response.events) {
+        setSubjects(response.events ?? []);
+      } else if (response.error) {
+        if (response.error === "unauthorized") {
+          navigate("/login");
+        } else {
+          toast.error(response.error);
+        }
+      }
+    }
+    fetchSubjects();
+  }, []);
+
+  if (loading) {
+    return <div></div>;
+  }
 
   return (
     <div className="mt-24 container mx-auto px-4 sm:px-6 lg:px-44">

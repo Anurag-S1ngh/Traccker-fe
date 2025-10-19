@@ -1,29 +1,11 @@
-import { useSetAtom } from "jotai";
-import { useEffect, type ReactNode } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { toast } from "sonner";
-import { getEvents } from "./api/event";
-import { Navbar } from "./components/navbar";
-import { subjectsAtom } from "./modal/atom";
+import { WithNavbar } from "./components/with-navbar";
 import Dashboard from "./pages/dashboard";
 import { HomePage } from "./pages/home";
 import LoginPage from "./pages/login";
-import SignupPage from "./pages/signup";
 import { SubjectDashboard } from "./pages/subject-dashboard";
 
 function App() {
-  const setSubjects = useSetAtom(subjectsAtom);
-  useEffect(() => {
-    async function fetchSubjects() {
-      const response = await getEvents();
-      if (response.events) {
-        setSubjects(response.events ?? []);
-      } else if (response.error) {
-        toast.error(response.error);
-      }
-    }
-    fetchSubjects();
-  }, []);
   return (
     <>
       <BrowserRouter>
@@ -53,20 +35,11 @@ function App() {
             }
           />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
         </Routes>
       </BrowserRouter>
     </>
   );
 }
 
-function WithNavbar({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <Navbar />
-      {children}
-    </>
-  );
-}
-
 export default App;
+

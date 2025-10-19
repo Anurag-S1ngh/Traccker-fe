@@ -36,7 +36,7 @@ export const SubjectCard = ({
     if (response.status) {
       toast.success(response.status);
       setSubjects((prev: any) => {
-        return prev.filter((e: any) => e.event_id !== event_id);
+        return prev.filter((e: any) => e.id !== event_id);
       });
     }
   };
